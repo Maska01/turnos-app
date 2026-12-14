@@ -1,0 +1,24 @@
+{
+  "name": "turnos-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Android para llenar la hoja de turnos disponibles",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/jost": "^5.3.1",
+    "@fontsource/libre-baskerville": "^5.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "esbuild": "^0.28.2"
+  }
+}

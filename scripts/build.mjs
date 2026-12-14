@@ -1,0 +1,12 @@
+import { build } from "esbuild";
+import { mkdirSync, copyFileSync } from "node:fs";
+mkdirSync("www/fonts", { recursive: true });
+copyFileSync("src/index.html", "www/index.html");
+copyFileSync("src/plantilla.jpg", "www/plantilla.jpg");
+const f = "node_modules/@fontsource/";
+copyFileSync(f + "libre-baskerville/files/libre-baskerville-latin-400-normal.woff2", "www/fonts/lb-400.woff2");
+copyFileSync(f + "cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2", "www/fonts/cg-600.woff2");
+copyFileSync(f + "jost/files/jost-latin-400-normal.woff2", "www/fonts/jost-400.woff2");
+copyFileSync(f + "jost/files/jost-latin-500-normal.woff2", "www/fonts/jost-500.woff2");
+await build({ entryPoints: ["src/main.js"], bundle: true, minify: true, format: "iife", target: "es2020", outfile: "www/app.js" });
+console.log("www listo");

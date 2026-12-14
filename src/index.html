@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Turnos disponibles</title>
+<style>
+@font-face{font-family:"Libre Baskerville";src:url(fonts/lb-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cg-600.woff2) format("woff2");font-weight:500 600}
+@font-face{font-family:Jost;src:url(fonts/jost-400.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Jost;src:url(fonts/jost-500.woff2) format("woff2");font-weight:500}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#141816);--card:light-dark(#fff,#1d2320);--ink:light-dark(#2b2f2d,#e9eee9);--mut:light-dark(#6b746f,#9aa59f);--line:light-dark(#dfe5e0,#2e3732);--sage:light-dark(#cfdfd5,#2f4238);--acc:light-dark(#4f7a64,#8fc4a7);--taken:light-dark(#f1e3e1,#3a2a28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sage);padding:22px 16px 18px}
+header div,main{max-width:1180px;margin:0 auto}
+h1{font:600 40px/1.05 "Cormorant Garamond",Georgia,serif;margin:0}
+header p{margin:6px 0 0;color:var(--mut);max-width:60ch}
+main{display:grid;gap:20px;padding:18px 16px 40px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}#pv{position:sticky;top:12px;align-self:start}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:500 15px Jost,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:light-dark(#fff,#0f1512);border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.dn{width:56px;height:56px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;font:600 18px "Cormorant Garamond",Georgia,serif}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:20px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg)}
+.chip .t{border:0;border-radius:0;background:none;min-height:40px;padding:0 10px 0 14px;font-size:16px}
+.chip .x{border:0;border-radius:0;background:none;min-height:40px;padding:0 12px;color:var(--mut)}
+.chip.on{background:var(--taken)}.chip.on .t{text-decoration:line-through;color:var(--mut)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row input{flex:1 1 140px;font:16px Jost,system-ui,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.rest{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;color:var(--mut);padding:4px 0 8px}
+.day.off .add{display:none}
+.lbl{font-size:13px;color:var(--mut)}
+#out{width:100%;max-width:420px;display:block;margin:0 auto;border-radius:14px;box-shadow:0 6px 30px #0002}
+#pv .bar{justify-content:center;margin-top:12px}
+#msg{text-align:center;color:var(--mut);font-size:14px;min-height:22px}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Turnos disponibles</h1>
+<p>Agrega los horarios, toca uno para tacharlo cuando se ocupe y guarda la imagen para tu historia.</p>
+</div></header>
+<main>
+<section>
+<div class="bar">
+<button id="bLoad" class="pri">Cargar mi semana base</button>
+<button id="bSave">Guardar como semana base</button>
+<button id="bFree">Destachar todo</button>
+<button id="bUndo">Deshacer</button>
+</div>
+<div id="days"></div>
+<details>
+<summary>Datos para el bot (JSON)</summary>
+<p class="lbl">Este es el formato que la futura API recibirá y devolverá. Puedes copiarlo o pegar uno y aplicarlo.</p>
+<textarea id="json" spellcheck="false"></textarea>
+<div class="bar"><button id="bCopyJ">Copiar JSON</button><button id="bApplyJ">Aplicar JSON</button></div>
+</details>
+</section>
+<section id="pv">
+<img id="out" alt="Vista previa de la hoja de turnos">
+<div class="bar">
+<button id="bShare" class="pri">Compartir imagen</button>
+</div>
+<p id="msg">Compartir abre WhatsApp, Galería y demás apps.</p>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
