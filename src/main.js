@@ -44,7 +44,7 @@ function render(){
  $("days").innerHTML=S.dias.map((d,i)=>`<div class="day${d.descanso?" off":""}">
   <div class="dn">${d.dia}</div><div>
   ${d.descanso?`<div class="rest">Descanso</div>`:`<div class="chips">${d.turnos.length?d.turnos.map((t,j)=>`<span class="chip${t.ocupado?" on":""}"><button class="t" data-a="tog" data-i="${i}" data-j="${j}" aria-pressed="${t.ocupado}">${esc(t.hora)}</button><button class="x" data-a="del" data-i="${i}" data-j="${j}" aria-label="Quitar ${esc(t.hora)}">×</button></span>`).join(""):`<span class="lbl">Sin horarios</span>`}</div>`}
-  <div class="row"><span class="add row" style="flex:1 1 220px"><input id="in${i}" inputmode="text" placeholder="Ej. 10:00 11:05 12:10" aria-label="Agregar horarios ${d.dia}"><button data-a="add" data-i="${i}">Agregar</button></span>
+  <div class="row"><span class="add row" style="flex:1 1 220px"><input id="in${i}" inputmode="text" placeholder="10:00 11:05" aria-label="Agregar horarios ${d.dia}"><button data-a="add" data-i="${i}">Agregar</button></span>
   <button data-a="rest" data-i="${i}">${d.descanso?"Quitar descanso":"Descanso"}</button></div></div></div>`).join("");
  $("json").value=JSON.stringify(S,null,2);
  draw();
@@ -123,5 +123,9 @@ $("bShare").onclick=async()=>{
   }else{const a=document.createElement("a");a.href=URL.createObjectURL(lastBlob);a.download=fname();a.click()}
  }catch(e){if(!/cancel/i.test(String(e?.message||e)))say("No se pudo compartir: "+(e?.message||e))}
 };
+$("fView").onclick=()=>$("pv").scrollIntoView({behavior:"smooth"});
+$("fShare").onclick=()=>$("bShare").click();
 render();
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone)$("ios").hidden=false;
+if(!Capacitor.isNativePlatform()&&"serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }

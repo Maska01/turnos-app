@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Turnos disponibles</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turnos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#cfdfd5">
 <style>
 @font-face{font-family:"Libre Baskerville";src:url(fonts/lb-400.woff2) format("woff2");font-weight:400}
 @font-face{font-family:"Cormorant Garamond";src:url(fonts/cg-600.woff2) format("woff2");font-weight:500 600}
@@ -43,6 +50,10 @@ details{margin-top:18px;background:var(--card);border:1px solid var(--line);bord
 summary{cursor:pointer;font-weight:500;min-height:32px}
 textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+#fab{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--sage);box-shadow:0 -4px 20px #0001}
+#fab button{flex:1}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#fab{display:none}body{padding-bottom:0}}
 </style>
 </head>
 <body>
@@ -50,6 +61,7 @@ textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,monospace;border
 <h1>Turnos disponibles</h1>
 <p>Agrega los horarios, toca uno para tacharlo cuando se ocupe y guarda la imagen para tu historia.</p>
 </div></header>
+<p id="ios" hidden style="margin:0;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:15px">Para instalarla en tu iPhone: toca el botón Compartir de Safari y luego "Agregar a inicio".</p>
 <main>
 <section>
 <div class="bar">
@@ -74,6 +86,7 @@ textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,monospace;border
 <p id="msg">Compartir abre WhatsApp, Galería y demás apps.</p>
 </section>
 </main>
+<div id="fab"><button id="fView">Ver hoja</button><button id="fShare" class="pri">Compartir imagen</button></div>
 <script src="app.js"></script>
 </body>
 </html>
