@@ -17,15 +17,22 @@ const sample=()=>({version:1,semana:null,dias:[
  {dia:"VIE",descanso:false,turnos:["10:00","11:05","12:10","18:00","19:05","20:10","21:15"].map(h=>({hora:h,ocupado:h=="21:15"}))},
  {dia:"SAB",descanso:false,turnos:["9:00","10:05","11:10"].map(h=>({hora:h,ocupado:false}))}]});
 
-const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// Guardado doble: localStorage + IndexedDB (si uno se borra, el otro lo recupera)
+const mem={};
+const load=k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v)return v}catch(e){}return mem[k]||null};
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open("turnos",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});return dbp}
+async function idbSet(k,v){try{const d=await db();d.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
+async function idbGet(k){try{const d=await db();return await new Promise(ok=>{const r=d.transaction("kv").objectStore("kv").get(k);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)})}catch(e){return null}}
+const store=(k,v)=>{const o=JSON.parse(JSON.stringify(v));o.guardado=Date.now();mem[k]=o;try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}idbSet(k,o)};
 
-let S=valid(load(KEY))||valid(load(BKEY))||blank();
+let S;
+let touched=false;
 const hist=[];
 
 function valid(o){
  if(!o||!Array.isArray(o.dias))return null;
- const r=blank();r.semana=o.semana??null;
+ const r=blank();r.semana=o.semana??null;r.guardado=o.guardado||0;
  for(const d of o.dias){const t=r.dias.find(x=>x.dia===String(d.dia).toUpperCase());if(!t)continue;
   t.descanso=!!d.descanso;t.turnos=(d.turnos||[]).map(x=>typeof x=="string"?{hora:x,ocupado:false}:{hora:String(x.hora),ocupado:!!x.ocupado}).filter(x=>norm(x.hora));
   t.turnos.forEach(x=>x.hora=norm(x.hora));sortT(t)}
@@ -35,7 +42,8 @@ function norm(s){const m=String(s).trim().match(/^(\d{1,2})[:.h]?(\d{2})?$/);if(
 const mins=h=>{const[a,b]=h.split(":");return a*60+ +b};
 function sortT(d){d.turnos.sort((a,b)=>mins(a.hora)-mins(b.hora))}
 
-function change(fn){hist.push(JSON.stringify(S));if(hist.length>50)hist.shift();fn();store(KEY,S);render()}
+S=(()=>{try{return valid(load(KEY))||valid(load(BKEY))||blank()}catch(e){return blank()}})();
+function change(fn){touched=true;hist.push(JSON.stringify(S));if(hist.length>50)hist.shift();fn();store(KEY,S);render()}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
@@ -125,7 +133,18 @@ $("bShare").onclick=async()=>{
 };
 $("fView").onclick=()=>$("pv").scrollIntoView({behavior:"smooth"});
 $("fShare").onclick=()=>$("bShare").click();
+// Recuperar de IndexedDB si localStorage se borró o está más viejo
+(async()=>{
+ navigator.storage?.persist?.().catch(()=>{});
+ const [w,b]=await Promise.all([idbGet(KEY),idbGet(BKEY)]);
+ if(b){const l=load(BKEY);if(!l||(b.guardado||0)>(l.guardado||0)){mem[BKEY]=b;try{localStorage.setItem(BKEY,JSON.stringify(b))}catch(e){}}}
+ const cur=valid(w)||(!load(KEY)&&valid(b));
+ if(cur&&!touched&&(cur.guardado||0)>(S.guardado||0)){S=cur;store(KEY,S);render()}
+ else if(!w&&load(KEY))idbSet(KEY,load(KEY));
+})();
+addEventListener("pagehide",()=>{if(touched)store(KEY,S)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&touched)store(KEY,S)});
 render();
-if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone)$("ios").hidden=false;
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!Capacitor.isNativePlatform())$("ios").hidden=false;
 if(!Capacitor.isNativePlatform()&&"serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
