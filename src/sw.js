@@ -1,4 +1,4 @@
-const V = "turnos-v2";
+const V = "turnos-v3";
 const FILES = ["./", "index.html", "app.js", "plantilla.jpg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "fonts/lb-400.woff2", "fonts/cg-600.woff2", "fonts/jost-400.woff2", "fonts/jost-500.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });

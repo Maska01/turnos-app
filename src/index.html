@@ -54,6 +54,9 @@ textarea{width:100%;min-height:220px;font:13px/1.4 ui-monospace,monospace;border
 #fab button{flex:1}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @media(min-width:900px){#fab{display:none}body{padding-bottom:0}}
+.dt button{min-width:56px;font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;font-weight:600}
+.dt button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#0f1512);border-color:transparent}
+.dt button[aria-pressed=false]{color:var(--mut);text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -70,6 +73,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 <button id="bFree">Destachar todo</button>
 <button id="bUndo">Deshacer</button>
 </div>
+<p class="lbl" style="margin:0 0 6px">Días en la hoja (toca para activar o quitar)</p>
+<div id="dtog" class="bar dt"></div>
 <div id="days"></div>
 <details>
 <summary>Datos para el bot (JSON)</summary>

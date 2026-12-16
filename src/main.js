@@ -3,12 +3,12 @@ import {Share} from "@capacitor/share";
 import {Filesystem,Directory} from "@capacitor/filesystem";
 {
 const BASE="plantilla.jpg";
-const DAYS=["LUN","MAR","MIE","JUE","VIE","SAB"];
-// Box of each day on the 900x1600 template: [x, y, w, h]
-const BOX={LUN:[337,391,409,136],MAR:[329,564,409,136],MIE:[330,758,409,135],JUE:[326,944,410,136],VIE:[330,1152,409,136],SAB:[330,1310,409,136]};
+const DAYS=["LUN","MAR","MIE","JUE","VIE","SAB","DOM"];
+// Zona libre de la plantilla (900x1600) donde se dibujan los días activos
+const AREA={top:378,bottom:1472,cx:236,bx:330,bw:410};
 const KEY="turnos.v1",BKEY="turnos.base.v1";
 
-const blank=()=>({version:1,semana:null,dias:DAYS.map(d=>({dia:d,descanso:false,turnos:[]}))});
+const blank=()=>({version:1,semana:null,dias:DAYS.map(d=>({dia:d,activo:d!=="DOM",descanso:false,turnos:[]}))});
 const sample=()=>({version:1,semana:null,dias:[
  {dia:"LUN",descanso:false,turnos:["17:00","18:10","19:20","20:30"].map(h=>({hora:h,ocupado:true}))},
  {dia:"MAR",descanso:false,turnos:["10:00","11:10","12:20","17:00","18:10","19:15","20:20"].map((h,i)=>({hora:h,ocupado:i<4}))},
@@ -34,7 +34,7 @@ function valid(o){
  if(!o||!Array.isArray(o.dias))return null;
  const r=blank();r.semana=o.semana??null;r.guardado=o.guardado||0;
  for(const d of o.dias){const t=r.dias.find(x=>x.dia===String(d.dia).toUpperCase());if(!t)continue;
-  t.descanso=!!d.descanso;t.turnos=(d.turnos||[]).map(x=>typeof x=="string"?{hora:x,ocupado:false}:{hora:String(x.hora),ocupado:!!x.ocupado}).filter(x=>norm(x.hora));
+  if(d.activo!==undefined)t.activo=!!d.activo;t.descanso=!!d.descanso;t.turnos=(d.turnos||[]).map(x=>typeof x=="string"?{hora:x,ocupado:false}:{hora:String(x.hora),ocupado:!!x.ocupado}).filter(x=>norm(x.hora));
   t.turnos.forEach(x=>x.hora=norm(x.hora));sortT(t)}
  return r;
 }
@@ -49,7 +49,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const $=id=>document.getElementById(id);
 
 function render(){
- $("days").innerHTML=S.dias.map((d,i)=>`<div class="day${d.descanso?" off":""}">
+ $("dtog").innerHTML=S.dias.map((d,i)=>`<button data-a="act" data-i="${i}" aria-pressed="${d.activo}">${d.dia}</button>`).join("");
+ $("days").innerHTML=S.dias.map((d,i)=>!d.activo?"":`<div class="day${d.descanso?" off":""}">
   <div class="dn">${d.dia}</div><div>
   ${d.descanso?`<div class="rest">Descanso</div>`:`<div class="chips">${d.turnos.length?d.turnos.map((t,j)=>`<span class="chip${t.ocupado?" on":""}"><button class="t" data-a="tog" data-i="${i}" data-j="${j}" aria-pressed="${t.ocupado}">${esc(t.hora)}</button><button class="x" data-a="del" data-i="${i}" data-j="${j}" aria-label="Quitar ${esc(t.hora)}">×</button></span>`).join(""):`<span class="lbl">Sin horarios</span>`}</div>`}
   <div class="row"><span class="add row" style="flex:1 1 220px"><input id="in${i}" inputmode="text" placeholder="10:00 11:05" aria-label="Agregar horarios ${d.dia}"><button data-a="add" data-i="${i}">Agregar</button></span>
@@ -58,6 +59,7 @@ function render(){
  draw();
 }
 
+$("dtog").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const d=S.dias[+b.dataset.i];change(()=>d.activo=!d.activo)});
 $("days").addEventListener("click",e=>{
  const b=e.target.closest("button[data-a]");if(!b)return;const i=+b.dataset.i,j=+b.dataset.j,d=S.dias[i];
  if(b.dataset.a=="tog")change(()=>d.turnos[j].ocupado=!d.turnos[j].ocupado);
@@ -86,13 +88,22 @@ const FONT='"Libre Baskerville", Georgia, "Times New Roman", serif';
 function renderSheet(data,base){
  const c=document.createElement("canvas");c.width=900;c.height=1600;const x=c.getContext("2d");
  x.drawImage(base,0,0,900,1600);x.fillStyle=x.strokeStyle="#3b3b3b";x.textBaseline="middle";x.textAlign="left";
- for(const d of data.dias){
-  const b=BOX[d.dia];if(!b)continue;const[bx,by,bw,bh]=b,cx=bx+bw/2,cy=by+bh/2;
-  if(d.descanso){x.font=`400 38px ${FONT}`;x.textAlign="center";x.fillText("Descanso",cx,cy+4);x.textAlign="left";continue}
-  if(!d.turnos.length)continue;
+ const act=data.dias.filter(d=>d.activo!==false),n=act.length,avail=AREA.bottom-AREA.top;
+ const rowH=n?Math.min(182,avail/n):0,r=Math.min(72,(rowH-12)/2),bh=Math.min(137,rowH-14),bw=AREA.bw,bx=AREA.bx;
+ const start=AREA.top+(avail-n*rowH)/2;
+ act.forEach((d,k)=>{
+  const cy=start+k*rowH+rowH/2,cx=bx+bw/2;
+  // círculo con el día y recuadro
+  x.lineWidth=2.2;x.strokeStyle="#4a4a4a";
+  x.beginPath();x.arc(AREA.cx,cy,r,0,Math.PI*2);x.stroke();
+  x.beginPath();rr(x,bx,cy-bh/2,bw,bh,Math.min(30,bh/4));x.stroke();
+  x.font=`400 ${Math.round(r*0.5)}px ${FONT}`;x.textAlign="center";x.fillText(d.dia,AREA.cx,cy+r*.05);x.textAlign="left";
+  x.strokeStyle="#3b3b3b";
+  if(d.descanso){x.font=`400 ${Math.min(38,Math.round(bh*.28))}px ${FONT}`;x.textAlign="center";x.fillText("Descanso",cx,cy+4);x.textAlign="left";return}
+  if(!d.turnos.length)return;
   // fit text: shrink until lines fit the box
   let size=34,lines;
-  for(;size>=22;size-=2){x.font=`400 ${size}px ${FONT}`;lines=wrap(x,d.turnos,bw-36);if(lines.length*size*1.12<=bh-24)break}
+  for(;size>=20;size-=2){x.font=`400 ${size}px ${FONT}`;lines=wrap(x,d.turnos,bw-36);if(lines.length*size*1.12<=bh-24)break}
   const lh=size*1.12,top=cy-(lines.length-1)*lh/2+size*.1;
   lines.forEach((ln,k)=>{
    const w=ln.reduce((s,p)=>s+p.w,0);let px=cx-w/2;const py=top+k*lh;
@@ -100,9 +111,10 @@ function renderSheet(data,base){
     if(p.t){x.lineWidth=Math.max(1.5,size/20);x.beginPath();const tw=x.measureText(p.t).width;x.moveTo(px-2,py+size*.04);x.lineTo(px+tw+2,py-size*.02);x.stroke()}
     px+=p.w}
   });
- }
+ });
  return c;
 }
+function rr(x,X,Y,W,H,R){x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
 function wrap(x,ts,max){
  const parts=ts.map((t,i)=>{const s=t.hora+(i<ts.length-1?", ":"");return{s,t:t.ocupado?t.hora:null,w:x.measureText(s).width}});
  const lines=[[]];let w=0;
